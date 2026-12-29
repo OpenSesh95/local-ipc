@@ -9,7 +9,7 @@ Authenticated local communication between processes on one machine, plus a regis
 - **Identity before trust.** A ping handshake makes the daemon report its own process id before a client trusts it.
 - **Tab ownership is decided, not assumed.** Attach, close, and activate may never act on another owner's tab; destructive methods are refused for shared owners.
 
-Status: private working repo, built in November 2026 and not actively developed since. It is a library: deliberately no browser discovery, no attach code, no websocket.
+Status: public repo, built in November 2026 and not actively developed since. It is a library: deliberately no browser discovery, no attach code, no websocket.
 
 ## 🧭 What it does and why
 
@@ -80,4 +80,4 @@ Import `local_ipc.ipc` and `local_ipc.tabs` from your own daemon or client code.
 
 ## 📄 License
 
-MIT — see `LICENSE`. This is a private working repo.
+Apache-2.0 — see `LICENSE`. Copyright (c) 2026 Saurabh Seshabhattar.
