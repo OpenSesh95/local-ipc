@@ -15,7 +15,29 @@ Status: public repo, built in November 2026 and not actively developed since. It
 
 Any local daemon that drives a browser needs two things to be safe: a way for local clients to talk to it that other users on the machine cannot hijack, and a record of who owns which tab so one client's cleanup cannot close another's work. This repo is those two pieces, kept separate from any particular daemon so they can be reviewed on their own.
 
-## 🏗️ How it is put together
+## 🏗️ Architecture
+
+A client reads the daemon's token from the per-user runtime directory and sends length-prefixed JSON over the owner-only Unix socket. The daemon refuses any message without the token, answers `ping` with its own pid, and hands every other message to the caller's handler; a handler that acts on tabs asks `TabRegistry.authorize()` first.
+
+```mermaid
+flowchart LR
+    C["client<br/>verify_daemon() then request()"] -->|reads| TK[("runtime_dir/app/daemon.token<br/>mode 600")]
+    C -->|"length-prefixed JSON + token"| S[("runtime_dir/app/daemon.sock<br/>bound under umask 077")]
+    S --> D["Daemon.serve_once()"]
+    D --> T{"token matches?"}
+    T -->|no| R["unauthenticated<br/>IPCError"]
+    T -->|"method = ping"| P["reply pid + ts"]
+    T -->|other method| H["caller's handler(msg)"]
+    H -->|"tab action"| A{"TabRegistry.authorize()<br/>owner · method · tab"}
+    A -->|"another owner's tab /<br/>destructive on shared"| OE["OwnershipError"]
+    A -->|allowed| ACT["caller performs the action"]
+    A --- ST[("tab state file<br/>owner → tabs")]
+```
+
+- Socket, token, identity: `local_ipc/ipc.py` (`runtime_dir`, `Daemon`, `request`, `verify_daemon`)
+- Tab ownership: `local_ipc/tabs.py` (`TabRegistry`, `OwnershipError`)
+
+### Plain-text view
 
 ```text
   client process                     daemon process
